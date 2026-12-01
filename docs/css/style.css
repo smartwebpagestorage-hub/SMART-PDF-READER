@@ -666,11 +666,8 @@ body.theme-dark .badge-free {
   flex: 1;
   height: 100%;
   overflow: auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  padding: 20px 14px;
+  display: block;
+  padding: 14px 10px 90px 10px;
   position: relative;
   background: var(--bg-primary);
   touch-action: pan-x pan-y;
@@ -683,10 +680,15 @@ body.theme-dark .badge-free {
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  width: 100%;
+  width: max-content;
+  min-width: 100%;
   margin: 0 auto;
   padding: 4px 0 32px 0;
   box-sizing: border-box;
+}
+
+.pdf-page-container {
+  margin: 0 auto;
 }
 
 .pdf-page-card {

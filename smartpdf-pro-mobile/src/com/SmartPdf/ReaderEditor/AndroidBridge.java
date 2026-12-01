@@ -1,4 +1,4 @@
-package com.smartpdf.reader;
+package com.SmartPdf.ReaderEditor;
 
 import android.content.ContentValues;
 import android.content.Context;
@@ -74,7 +74,7 @@ public class AndroidBridge {
                         @Override
                         public void run() {
                             if (savedUri != null) {
-                                Toast.makeText(activity, "✅ फ़ाइल सुरक्षित हुई:\nDownload/SmartPDF/" + cleanName, Toast.LENGTH_LONG).show();
+                                Toast.makeText(activity, "✅ फ़ाइल सुरक्षित हुई:\nDownload/Smart PDF Reader/" + cleanName, Toast.LENGTH_LONG).show();
                             } else {
                                 Toast.makeText(activity, "❌ फ़ाइल सेव करने में त्रुटि हुई", Toast.LENGTH_SHORT).show();
                             }
@@ -111,7 +111,7 @@ public class AndroidBridge {
                     fos.flush();
                     fos.close();
 
-                    final Uri uri = Uri.parse("content://com.smartpdf.reader.provider/" + cleanName);
+                    final Uri uri = Uri.parse("content://com.SmartPdf.ReaderEditor.provider/" + cleanName);
 
                     mainHandler.post(new Runnable() {
                         @Override
@@ -155,7 +155,7 @@ public class AndroidBridge {
             ContentValues values = new ContentValues();
             values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
             values.put(MediaStore.MediaColumns.MIME_TYPE, effectiveMime);
-            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SmartPDF");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Smart PDF Reader");
             values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
             Uri uri = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
@@ -182,7 +182,7 @@ public class AndroidBridge {
         } else {
             try {
                 File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                File smartPdfDir = new File(downloadsDir, "SmartPDF");
+                File smartPdfDir = new File(downloadsDir, "Smart PDF Reader");
                 if (!smartPdfDir.exists()) smartPdfDir.mkdirs();
 
                 File targetFile = new File(smartPdfDir, fileName);

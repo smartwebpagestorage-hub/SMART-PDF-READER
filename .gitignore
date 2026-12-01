@@ -1,4 +1,5 @@
 # Keystores, Signing Secrets & Release Docs (NEVER commit to public repo)
+Smart-Pdf-Reader-PRIVATE-BACKUP/
 *.jks
 *.keystore
 **/KEYSTORE_BACKUP_README.md

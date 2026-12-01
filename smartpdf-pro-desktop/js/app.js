@@ -256,6 +256,31 @@ function initAndroidIntegration() {
   }
 }
 
+// Universal File Save / Download Helper (Routes through AndroidBridge on Mobile)
+window.downloadFileBlobOrBytes = function(data, filename, mimeType = 'application/pdf') {
+  const blob = (data instanceof Blob) ? data : new Blob([data], { type: mimeType });
+
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === 'function') {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        window.AndroidBridge.saveFile(reader.result, filename, mimeType);
+      }
+    };
+    reader.readAsDataURL(blob);
+    return;
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+
 // App Bootstrap on DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();

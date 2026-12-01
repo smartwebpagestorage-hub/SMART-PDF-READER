@@ -150,16 +150,7 @@ async function executeMergePdfs() {
     }
 
     const mergedBytes = await mergedDoc.save();
-    const blob = new Blob([mergedBytes], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Merged_Document_${Date.now()}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    downloadPdfBytes(mergedBytes, `Merged_Document_${Date.now()}.pdf`);
 
     showToast(`सफलतापूर्वक Merge हो गया! (${totalPagesMerged} कुल पेज)`, 'success');
   } catch (err) {
@@ -192,12 +183,29 @@ const splitDom = {
   btnApplyRange: document.getElementById('btnApplyRange'),
   btnSelectAll: document.getElementById('btnSelectAllPages'),
   btnDeselectAll: document.getElementById('btnDeselectAllPages'),
+  btnClearPdf: document.getElementById('btnClearSplitPdf'),
   pagesGrid: document.getElementById('splitPagesGrid'),
   countBadge: document.getElementById('selectedPagesCountText'),
   btnRotate: document.getElementById('btnRotateSelected'),
   btnDelete: document.getElementById('btnDeleteSelected'),
   btnExtract: document.getElementById('btnExtractSelected')
 };
+
+function clearSplitPdf() {
+  SplitState.originalBytes = null;
+  SplitState.fileName = '';
+  SplitState.totalPages = 0;
+  SplitState.pageData = [];
+
+  if (splitDom.pagesGrid) splitDom.pagesGrid.innerHTML = '';
+  if (splitDom.rangeInput) splitDom.rangeInput.value = '';
+  if (splitDom.fileInput) splitDom.fileInput.value = '';
+  updateSplitSelectedCount();
+
+  if (splitDom.managerContainer) splitDom.managerContainer.classList.add('hidden');
+  if (splitDom.uploadArea) splitDom.uploadArea.classList.remove('hidden');
+  showToast('PDF हटा दी गई, अब दूसरी फ़ाइल चुनें', 'info');
+}
 
 async function loadPdfForSplit(arrayBuffer, name = 'document.pdf') {
   try {
@@ -433,6 +441,10 @@ async function deleteSelectedPages() {
 }
 
 function downloadPdfBytes(bytes, filename) {
+  if (window.downloadFileBlobOrBytes) {
+    window.downloadFileBlobOrBytes(bytes, filename, 'application/pdf');
+    return;
+  }
   const blob = new Blob([bytes], { type: 'application/pdf' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -516,6 +528,7 @@ function initToolsEvents() {
   splitDom.btnRotate.addEventListener('click', rotateSelectedPages);
   splitDom.btnExtract.addEventListener('click', extractSelectedPages);
   splitDom.btnDelete.addEventListener('click', deleteSelectedPages);
+  if (splitDom.btnClearPdf) splitDom.btnClearPdf.addEventListener('click', clearSplitPdf);
 
   // Pro Tools Listeners
   initProToolsEvents();
@@ -698,14 +711,19 @@ async function executePageToImage() {
     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
 
     canvas.toBlob((blob) => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${ProState.imgFileName.replace('.pdf', '')}_Page_${pageNum}.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const imgFilename = `${ProState.imgFileName.replace('.pdf', '')}_Page_${pageNum}.png`;
+      if (window.downloadFileBlobOrBytes) {
+        window.downloadFileBlobOrBytes(blob, imgFilename, 'image/png');
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = imgFilename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
       showToast(`पेज ${pageNum} की HD फोटो डाउनलोड हो गई!`, 'success');
     }, 'image/png');
   } catch (err) {

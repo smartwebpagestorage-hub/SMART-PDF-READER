@@ -5,7 +5,7 @@
  * should not be modified by hand.
  */
 
-package com.smartpdf.reader;
+package com.SmartPdf.ReaderEditor;
 
 public final class R {
   public static final class drawable {

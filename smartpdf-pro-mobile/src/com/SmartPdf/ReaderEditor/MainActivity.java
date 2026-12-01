@@ -1,4 +1,4 @@
-package com.smartpdf.reader;
+package com.SmartPdf.ReaderEditor;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -17,11 +17,13 @@ import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -32,10 +34,14 @@ import java.util.Map;
 public class MainActivity extends Activity {
     public static final int FILE_CHOOSER_REQUEST = 1001;
     public static final String APP_ORIGIN = "https://smartpdf.local";
+    public static final String LIVE_HOST = "smartwebpagestorage-hub.github.io";
+    public static final String LIVE_PATH_PREFIX = "/SMART-PDF-READER";
+    public static final String LIVE_URL = "https://" + LIVE_HOST + LIVE_PATH_PREFIX + "/index.html";
 
     private WebView webView;
     private ValueCallback<Uri[]> fileUploadCallback;
     private boolean isPageLoaded = false;
+    private boolean usingLocalFallback = false;
     private byte[] intentPdfBytes = null;
     private String intentPdfName = "document.pdf";
     private String pendingPdfBase64 = null;
@@ -48,24 +54,32 @@ public class MainActivity extends Activity {
         // Modern System Bars (Status bar & Navigation bar)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            getWindow().setStatusBarColor(Color.parseColor("#2563eb"));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                getWindow().setNavigationBarColor(Color.parseColor("#f8fafc"));
+            getWindow().setStatusBarColor(Color.parseColor("#f8fafc"));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 View decor = getWindow().getDecorView();
-                decor.setSystemUiVisibility(decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                int flags = decor.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    getWindow().setNavigationBarColor(Color.parseColor("#f8fafc"));
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
+                decor.setSystemUiVisibility(flags);
             }
         }
 
         // Handle opening PDF if launched via Intent (WhatsApp, File Manager, Open With)
         handleIncomingIntent(getIntent());
 
+        final FrameLayout rootContainer = new FrameLayout(this);
+        rootContainer.setBackgroundColor(Color.parseColor("#f8fafc"));
         webView = new WebView(this);
-        setContentView(webView);
+        rootContainer.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(rootContainer);
 
-        // Android 15+ (targetSdk 35) Edge-to-Edge safe insets so system bars/IME never overlap WebView UI
+        // Android 11-16 (targetSdk 36) Edge-to-Edge safe insets on parent container so WebView never overlaps system bars
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            getWindow().getDecorView().setBackgroundColor(Color.parseColor("#2563eb"));
-            webView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            rootContainer.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
                 @Override
                 public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
                     Insets sys = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -75,10 +89,11 @@ public class MainActivity extends Activity {
                     return WindowInsets.CONSUMED;
                 }
             });
+            rootContainer.requestApplyInsets();
         }
 
         setupWebView(webView);
-        webView.loadUrl(APP_ORIGIN + "/index.html");
+        webView.loadUrl(LIVE_URL);
     }
 
     @Override
@@ -218,7 +233,7 @@ public class MainActivity extends Activity {
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
         wv.addJavascriptInterface(new AndroidBridge(this), "AndroidBridge");
 
@@ -229,7 +244,9 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() != null ? uri.getScheme() : "";
                 String host = uri.getHost() != null ? uri.getHost() : "";
-                if ("https".equalsIgnoreCase(scheme) && "smartpdf.local".equalsIgnoreCase(host)) {
+                String path = uri.getPath() != null ? uri.getPath() : "";
+                if ("https".equalsIgnoreCase(scheme) && ("smartpdf.local".equalsIgnoreCase(host)
+                        || (LIVE_HOST.equalsIgnoreCase(host) && path.startsWith(LIVE_PATH_PREFIX)))) {
                     return false;
                 }
                 if ("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)) {
@@ -247,12 +264,16 @@ public class MainActivity extends Activity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() != null ? uri.getScheme() : "";
                 String host = uri.getHost() != null ? uri.getHost() : "";
+                String rawPath = uri.getPath() != null ? uri.getPath().replaceAll("^/+", "") : "";
 
-                if ("https".equalsIgnoreCase(scheme) && host.equalsIgnoreCase("smartpdf.local")) {
-                    String rawPath = uri.getPath() != null ? uri.getPath().replaceAll("^/+", "") : "";
+                boolean isLocalOrigin = "https".equalsIgnoreCase(scheme) && host.equalsIgnoreCase("smartpdf.local");
+                boolean isLiveIntentApi = "https".equalsIgnoreCase(scheme)
+                        && host.equalsIgnoreCase(LIVE_HOST)
+                        && (rawPath.endsWith("api/initial-pdf") || rawPath.endsWith("api/intent-pdf"));
 
+                if (isLocalOrigin || isLiveIntentApi) {
                     // Stream Intent PDF directly (Fast & memory safe for any file size)
-                    if (rawPath.equalsIgnoreCase("api/initial-pdf") || rawPath.equalsIgnoreCase("api/intent-pdf")) {
+                    if (rawPath.endsWith("api/initial-pdf") || rawPath.endsWith("api/intent-pdf")) {
                         byte[] data;
                         String name;
                         synchronized (MainActivity.this) {
@@ -261,7 +282,7 @@ public class MainActivity extends Activity {
                         }
                         if (data != null && data.length > 0) {
                             Map<String, String> headers = new HashMap<String, String>();
-                            headers.put("Access-Control-Allow-Origin", "https://smartpdf.local");
+                            headers.put("Access-Control-Allow-Origin", isLiveIntentApi ? ("https://" + LIVE_HOST) : APP_ORIGIN);
                             headers.put("Access-Control-Expose-Headers", "X-Pdf-Filename");
                             headers.put("X-Pdf-Filename", Uri.encode(name));
                             return new WebResourceResponse("application/pdf", null, 200, "OK", headers, new ByteArrayInputStream(data));
@@ -270,8 +291,10 @@ public class MainActivity extends Activity {
                         }
                     }
 
-                    String assetPath = (rawPath.isEmpty() || rawPath.equals("/")) ? "index.html" : rawPath;
-                    return createAssetResponse(assetPath);
+                    if (isLocalOrigin) {
+                        String assetPath = (rawPath.isEmpty() || rawPath.equals("/")) ? "index.html" : rawPath;
+                        return createAssetResponse(assetPath);
+                    }
                 }
 
                 return super.shouldInterceptRequest(view, request);
@@ -297,8 +320,21 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame() && !usingLocalFallback) {
+                    usingLocalFallback = true;
+                    view.loadUrl(APP_ORIGIN + "/index.html");
+                }
+            }
+
+            @Override
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                 Log.e("SmartPdf", "WebView Error (" + errorCode + "): " + description + " on " + failingUrl);
+                if (!usingLocalFallback && failingUrl != null && failingUrl.startsWith("https://" + LIVE_HOST)) {
+                    usingLocalFallback = true;
+                    view.loadUrl(APP_ORIGIN + "/index.html");
+                }
             }
         });
 

@@ -192,12 +192,29 @@ const splitDom = {
   btnApplyRange: document.getElementById('btnApplyRange'),
   btnSelectAll: document.getElementById('btnSelectAllPages'),
   btnDeselectAll: document.getElementById('btnDeselectAllPages'),
+  btnClearPdf: document.getElementById('btnClearSplitPdf'),
   pagesGrid: document.getElementById('splitPagesGrid'),
   countBadge: document.getElementById('selectedPagesCountText'),
   btnRotate: document.getElementById('btnRotateSelected'),
   btnDelete: document.getElementById('btnDeleteSelected'),
   btnExtract: document.getElementById('btnExtractSelected')
 };
+
+function clearSplitPdf() {
+  SplitState.originalBytes = null;
+  SplitState.fileName = '';
+  SplitState.totalPages = 0;
+  SplitState.pageData = [];
+
+  if (splitDom.pagesGrid) splitDom.pagesGrid.innerHTML = '';
+  if (splitDom.rangeInput) splitDom.rangeInput.value = '';
+  if (splitDom.fileInput) splitDom.fileInput.value = '';
+  updateSplitSelectedCount();
+
+  if (splitDom.managerContainer) splitDom.managerContainer.classList.add('hidden');
+  if (splitDom.uploadArea) splitDom.uploadArea.classList.remove('hidden');
+  showToast('PDF हटा दी गई, अब दूसरी फ़ाइल चुनें', 'info');
+}
 
 async function loadPdfForSplit(arrayBuffer, name = 'document.pdf') {
   try {
@@ -516,6 +533,7 @@ function initToolsEvents() {
   splitDom.btnRotate.addEventListener('click', rotateSelectedPages);
   splitDom.btnExtract.addEventListener('click', extractSelectedPages);
   splitDom.btnDelete.addEventListener('click', deleteSelectedPages);
+  if (splitDom.btnClearPdf) splitDom.btnClearPdf.addEventListener('click', clearSplitPdf);
 
   // Pro Tools Listeners
   initProToolsEvents();

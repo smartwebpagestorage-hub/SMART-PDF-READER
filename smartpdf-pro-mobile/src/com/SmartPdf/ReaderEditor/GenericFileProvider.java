@@ -1,4 +1,4 @@
-package com.smartpdf.reader;
+package com.SmartPdf.ReaderEditor;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;

@@ -104,7 +104,6 @@ const dom = {
  */
 async function loadPdfDocument(arrayBuffer, fileName = 'document.pdf') {
   try {
-    showToast('PDF लोड हो रहा है...', 'info');
     ViewerState.pdfBytes = arrayBuffer.slice(0);
     ViewerState.fileName = fileName;
     dom.docFileName.textContent = fileName;
@@ -125,8 +124,10 @@ async function loadPdfDocument(arrayBuffer, fileName = 'document.pdf') {
     if (dom.floatTotalPages) dom.floatTotalPages.textContent = ViewerState.totalPages;
     if (dom.floatCurrentPage) dom.floatCurrentPage.textContent = 1;
 
-    // Calculate initial scale to fit width nicely
-    calculateOptimalFitWidth();
+    // Calculate initial scale from actual page 1 width so portrait & landscape both fit cleanly
+    const firstPage = await ViewerState.pdfDoc.getPage(1);
+    const naturalWidth = firstPage.getViewport({ scale: 1.0 }).width;
+    calculateOptimalFitWidth(naturalWidth);
 
     // Render in continuous or single-page mode
     if (ViewerState.scrollMode === 'continuous') {
@@ -135,10 +136,10 @@ async function loadPdfDocument(arrayBuffer, fileName = 'document.pdf') {
       await renderCurrentPage();
     }
 
-    // Render Thumbnails in background
-    renderThumbnails();
-
-    showToast(`PDF सफलतापूर्वक खुल गया (${ViewerState.totalPages} पेज)`, 'success');
+    // Render Thumbnails only if sidebar is open (prevents background lag on large PDFs)
+    if (dom.sidebar && !dom.sidebar.classList.contains('collapsed') && !dom.sidebar.classList.contains('hidden')) {
+      renderThumbnails();
+    }
   } catch (err) {
     console.error('Error loading PDF:', err);
     showToast('PDF खोलने में त्रुटि हुई! कृपया दोबारा प्रयास करें।', 'error');
@@ -148,13 +149,15 @@ async function loadPdfDocument(arrayBuffer, fileName = 'document.pdf') {
 /**
  * Calculate scale to fit viewport width
  */
-function calculateOptimalFitWidth() {
+function calculateOptimalFitWidth(pageWidth) {
+  const targetW = pageWidth || ViewerState.firstPageWidth || 612;
+  ViewerState.firstPageWidth = targetW;
   if (!dom.viewport || !dom.viewport.clientWidth) {
-    ViewerState.scale = 1.15;
+    ViewerState.scale = 1.0;
     return;
   }
-  const availableWidth = dom.viewport.clientWidth - 40; // padding
-  ViewerState.scale = Math.min(Math.max(availableWidth / 620, 0.70), 1.6);
+  const availableWidth = Math.max(240, dom.viewport.clientWidth - 24);
+  ViewerState.scale = Math.min(Math.max(availableWidth / targetW, 0.30), 2.0);
   updateZoomDisplay();
 }
 
@@ -273,7 +276,7 @@ async function renderSingleContinuousPage(pageNum) {
 
   try {
     const page = await ViewerState.pdfDoc.getPage(pageNum);
-    const pixelRatio = window.devicePixelRatio || 1;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     const viewport = page.getViewport({ scale: ViewerState.scale });
     ViewerState.pageViewports[pageNum] = viewport;
 
@@ -403,7 +406,7 @@ async function renderCurrentPage() {
 
   try {
     const page = await ViewerState.pdfDoc.getPage(pageNum);
-    const pixelRatio = window.devicePixelRatio || 1;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
     const viewport = page.getViewport({ scale: ViewerState.scale });
 
     // Setup Canvas dimensions
@@ -950,6 +953,9 @@ function initViewerEvents() {
 
   dom.btnToggleSidebar.addEventListener('click', () => {
     dom.sidebar.classList.toggle('collapsed');
+    if (!dom.sidebar.classList.contains('collapsed') && dom.thumbnailList && dom.thumbnailList.children.length === 0 && ViewerState.pdfDoc) {
+      renderThumbnails();
+    }
   });
 
   // Scroll listener for continuous page tracking
