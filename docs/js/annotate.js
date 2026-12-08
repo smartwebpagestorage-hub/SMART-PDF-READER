@@ -24,7 +24,7 @@ const AnnotState = {
   isBold: false,
   isItalic: false,
   isUnderline: false,
-  textColor: '#2563eb',
+  textColor: '#000000',
 
   // Text Selection State
   selectedText: '',
@@ -182,6 +182,11 @@ function attachAnnotationCanvasToPage(pageNum, canvas) {
       ctx.globalAlpha = 0.35;
       ctx.lineWidth = AnnotState.size * 3;
       ctx.lineCap = 'square';
+    } else if (AnnotState.currentTool === 'eraser') {
+      ctx.strokeStyle = AnnotState.color;
+      ctx.globalAlpha = 1.0;
+      ctx.lineWidth = Math.max(8, AnnotState.size * 2.5);
+      ctx.lineCap = 'round';
     } else {
       ctx.strokeStyle = AnnotState.color;
       ctx.globalAlpha = 1.0;
@@ -305,7 +310,7 @@ function setTool(toolName) {
   annotCanvases.forEach(c => {
     if (!c) return;
     c.classList.remove('active-draw', 'active-text');
-    if (toolName === 'pen' || toolName === 'highlight') {
+    if (toolName === 'pen' || toolName === 'highlight' || toolName === 'eraser') {
       c.classList.add('active-draw');
     } else if (toolName === 'text') {
       c.classList.add('active-text');
@@ -313,13 +318,19 @@ function setTool(toolName) {
   });
 
   // Top Sub-Toolbar Formatting Strip Management (Font & Style always accessible)
-  if (toolName === 'pen' || toolName === 'highlight') {
+  if (toolName === 'pen' || toolName === 'highlight' || toolName === 'eraser') {
     if (annotDom.toolSubToolbar) annotDom.toolSubToolbar.classList.remove('hidden');
     if (annotDom.toolOptionsBar) annotDom.toolOptionsBar.classList.remove('hidden');
     if (annotDom.textToolbarOptions) annotDom.textToolbarOptions.classList.add('hidden');
     if (toolName === 'highlight') {
       AnnotState.color = '#fef08a';
       if (annotDom.colorPicker) annotDom.colorPicker.value = '#fef08a';
+    } else if (toolName === 'eraser') {
+      AnnotState.color = '#ffffff';
+      if (annotDom.colorPicker) annotDom.colorPicker.value = '#ffffff';
+    } else if (toolName === 'pen' && (AnnotState.color === '#ffffff' || AnnotState.color === '#fef08a')) {
+      AnnotState.color = '#ef4444';
+      if (annotDom.colorPicker) annotDom.colorPicker.value = '#ef4444';
     }
   } else if (toolName === 'text') {
     if (annotDom.toolSubToolbar) annotDom.toolSubToolbar.classList.remove('hidden');
@@ -1111,7 +1122,7 @@ function initAnnotateEvents() {
   if (annotDom.tbFontSizeSelect) {
     annotDom.tbFontSizeSelect.addEventListener('change', (e) => {
       const val = parseInt(e.target.value, 10);
-      if (!isNaN(val) && val >= 8 && val <= 96) {
+      if (!isNaN(val) && val >= 6 && val <= 96) {
         AnnotState.fontSize = val;
         updateToolbarFontControls();
         ensureTextToolAndFocus();
@@ -1121,8 +1132,8 @@ function initAnnotateEvents() {
 
   if (annotDom.tbSizeDec) {
     annotDom.tbSizeDec.addEventListener('click', () => {
-      if (AnnotState.fontSize > 10) {
-        AnnotState.fontSize -= 2;
+      if (AnnotState.fontSize > 6) {
+        AnnotState.fontSize = Math.max(6, AnnotState.fontSize - 2);
         updateToolbarFontControls();
       }
       ensureTextToolAndFocus();

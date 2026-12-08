@@ -1,5 +1,5 @@
 // Smart PDF Service Worker - Network-First with Offline Caching
-const CACHE_NAME = 'smart-pdf-v9';
+const CACHE_NAME = 'smart-pdf-v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

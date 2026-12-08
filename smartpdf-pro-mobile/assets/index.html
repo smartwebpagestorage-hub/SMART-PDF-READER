@@ -432,6 +432,13 @@
                 <path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"></path>
               </svg>
             </button>
+            <button class="tool-btn" data-tool="eraser" title="Eraser / Whiteout (मिटाएं)">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"></path>
+                <path d="M22 21H7"></path>
+                <path d="m5 11 9 9"></path>
+              </svg>
+            </button>
             <button class="tool-btn tool-btn-text" data-tool="text" title="Add Text Anywhere (टेक्स्ट लिखें)">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="4 7 4 4 20 4 20 7"></polyline>
@@ -504,6 +511,8 @@
             <div class="tb-stepper">
               <button type="button" id="tbSizeDec" class="tb-stepper-btn" title="साइज घटाएं">-</button>
               <select id="tbFontSizeSelect" class="tb-size-select" title="फ़ॉन्ट साइज चुनें (Font Size)">
+                <option value="6">6px</option>
+                <option value="8">8px</option>
                 <option value="10">10px</option>
                 <option value="12">12px</option>
                 <option value="14">14px</option>
@@ -527,7 +536,7 @@
                 title="अंडरलाइन (Underline - U)"><u>U</u></button>
             </div>
             <!-- Text Color -->
-            <input type="color" id="tbTextColor" value="#2563eb" title="टेक्स्ट का रंग" class="color-picker-input">
+            <input type="color" id="tbTextColor" value="#000000" title="टेक्स्ट का रंग" class="color-picker-input">
             <!-- Quick Apply / Cancel for active typed text -->
             <div id="tbInlineActions" class="tb-inline-actions hidden">
               <button type="button" id="tbInlineConfirm" class="btn btn-primary btn-xs"
