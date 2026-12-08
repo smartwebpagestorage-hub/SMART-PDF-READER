@@ -1,13 +1,20 @@
 package com.SmartPdf.ReaderEditor;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintJob;
+import android.print.PrintManager;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import android.util.Log;
@@ -24,6 +31,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -46,6 +54,8 @@ public class MainActivity extends Activity {
     private String intentPdfName = "document.pdf";
     private String pendingPdfBase64 = null;
     private String pendingPdfName = null;
+    private final Handler printHandler = new Handler(Looper.getMainLooper());
+    private PrintJob activePrintJob;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -210,6 +220,61 @@ public class MainActivity extends Activity {
     public synchronized void clearPendingPdf() {
         pendingPdfBase64 = null;
         pendingPdfName = null;
+    }
+
+    public void startPrintJob(String fileName) {
+        if (webView == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.KITKAT) {
+            notifyPrintFinished(false);
+            return;
+        }
+        if (activePrintJob != null && !activePrintJob.isCompleted()
+                && !activePrintJob.isCancelled() && !activePrintJob.isFailed()) {
+            Toast.makeText(this, "पहले से एक print job चल रहा है", Toast.LENGTH_SHORT).show();
+            notifyPrintFinished(false);
+            return;
+        }
+
+        try {
+            PrintManager printManager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+            if (printManager == null) {
+                throw new IllegalStateException("Android print service is unavailable");
+            }
+
+            String title = fileName == null || fileName.trim().isEmpty() ? "Smart PDF" : fileName;
+            PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(title);
+            activePrintJob = printManager.print(title, adapter, new PrintAttributes.Builder().build());
+            monitorPrintJob(activePrintJob);
+        } catch (RuntimeException e) {
+            Log.e("SmartPdf", "Could not start Android print job", e);
+            Toast.makeText(this, "Print dialog नहीं खुल सका: " + e.getLocalizedMessage(), Toast.LENGTH_LONG).show();
+            notifyPrintFinished(false);
+        }
+    }
+
+    private void monitorPrintJob(final PrintJob job) {
+        if (job == null) {
+            notifyPrintFinished(false);
+            return;
+        }
+        printHandler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (job.isCompleted()) {
+                    notifyPrintFinished(true);
+                } else if (job.isCancelled() || job.isFailed()) {
+                    notifyPrintFinished(false);
+                } else {
+                    printHandler.postDelayed(this, 750);
+                }
+            }
+        }, 750);
+    }
+
+    private void notifyPrintFinished(boolean completed) {
+        if (webView == null) return;
+        webView.evaluateJavascript(
+                "if (window.onNativePrintFinished) window.onNativePrintFinished(" + completed + ");",
+                null);
     }
 
     private void setupWebView(WebView wv) {
@@ -459,6 +524,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        printHandler.removeCallbacksAndMessages(null);
         if (webView != null) {
             webView.stopLoading();
             webView.destroy();

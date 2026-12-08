@@ -97,7 +97,183 @@ const dom = {
   floatBtnZoomReset: document.getElementById('floatBtnZoomReset'),
   floatBtnFitWidth: document.getElementById('floatBtnFitWidth'),
   liveZoomBadge: document.getElementById('liveZoomBadge'),
+  btnPrintPdf: document.getElementById('btnPrintPdf'),
 };
+
+function openPrintPreview() {
+  if (!ViewerState.pdfDoc) {
+    showToast('पहले PDF खोलें', 'warning');
+    return;
+  }
+
+  const modal = document.getElementById('printModal');
+  if (!modal) {
+    printPdf();
+    return;
+  }
+
+  document.getElementById('printModalFileName').textContent = ViewerState.fileName;
+  document.getElementById('printModalPageCount').textContent = `कुल ${ViewerState.totalPages} पेज`;
+  modal.classList.remove('hidden');
+  document.getElementById('btnCancelPrint').focus();
+}
+
+function closePrintPreview() {
+  const modal = document.getElementById('printModal');
+  if (modal) modal.classList.add('hidden');
+  if (dom.btnPrintPdf) dom.btnPrintPdf.focus();
+}
+
+let nativePrintObjectUrls = [];
+
+async function prepareAndroidPrint() {
+  const printRoot = document.createElement('div');
+  printRoot.id = 'nativePrintRoot';
+  printRoot.setAttribute('aria-label', 'PDF print pages');
+
+  const printStyle = document.createElement('style');
+  printStyle.id = 'nativePrintStyle';
+  printStyle.textContent = `
+    html.smartpdf-native-print-mode,
+    body.smartpdf-native-print-mode {
+      width: auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      background: #fff !important;
+    }
+    body.smartpdf-native-print-mode > :not(#nativePrintRoot) {
+      display: none !important;
+    }
+    #nativePrintRoot {
+      display: block !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #fff !important;
+    }
+    #nativePrintRoot img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0;
+      object-fit: contain;
+      break-after: page;
+      page-break-after: always;
+    }
+    @media print {
+      @page { margin: 8mm; }
+      html, body { overflow: visible !important; }
+    }
+  `;
+  document.head.appendChild(printStyle);
+  document.documentElement.classList.add('smartpdf-native-print-mode');
+  document.body.classList.add('smartpdf-native-print-mode');
+  document.body.appendChild(printRoot);
+
+  try {
+    for (let pageNum = 1; pageNum <= ViewerState.totalPages; pageNum++) {
+      const page = await ViewerState.pdfDoc.getPage(pageNum);
+      const baseViewport = page.getViewport({ scale: 1 });
+      const renderScale = Math.min(1.5, 3500 / Math.max(baseViewport.width, baseViewport.height));
+      const viewport = page.getViewport({ scale: renderScale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+      canvas.width = 0;
+      canvas.height = 0;
+      if (!blob) throw new Error(`Page ${pageNum} could not be prepared for printing`);
+
+      const image = document.createElement('img');
+      const objectUrl = URL.createObjectURL(blob);
+      nativePrintObjectUrls.push(objectUrl);
+      image.src = objectUrl;
+      image.alt = `Page ${pageNum}`;
+      await image.decode();
+      printRoot.appendChild(image);
+    }
+
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    window.AndroidBridge.startPrintJob(ViewerState.fileName || 'document.pdf');
+  } catch (err) {
+    restoreAndroidPrintView();
+    throw err;
+  }
+}
+
+function restoreAndroidPrintView() {
+  const printRoot = document.getElementById('nativePrintRoot');
+  const printStyle = document.getElementById('nativePrintStyle');
+  if (printRoot) printRoot.remove();
+  if (printStyle) printStyle.remove();
+  document.documentElement.classList.remove('smartpdf-native-print-mode');
+  document.body.classList.remove('smartpdf-native-print-mode');
+  nativePrintObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+  nativePrintObjectUrls = [];
+}
+
+window.onNativePrintFinished = function (completed) {
+  restoreAndroidPrintView();
+  showToast(completed ? 'प्रिंट पूरा हुआ' : 'प्रिंट रद्द किया गया', completed ? 'success' : 'info');
+};
+
+async function printPdf() {
+  if (!ViewerState.pdfDoc || !ViewerState.pdfBytes) {
+    showToast('पहले PDF खोलें', 'warning');
+    return;
+  }
+
+  showToast('PDF print करने के लिए तैयार हो रही है...', 'info');
+
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.startPrintJob === 'function') {
+      await prepareAndroidPrint();
+      return;
+    }
+
+    const printFrame = document.createElement('iframe');
+    printFrame.style.position = 'fixed';
+    printFrame.style.right = '0';
+    printFrame.style.bottom = '0';
+    printFrame.style.width = '0';
+    printFrame.style.height = '0';
+    printFrame.style.border = '0';
+    document.body.appendChild(printFrame);
+
+    const printDoc = printFrame.contentWindow.document;
+    printDoc.open();
+    printDoc.write('<html><head><title>' +
+      String(ViewerState.fileName).replace(/[<>&"]/g, '') +
+      '</title><style>@page{margin:0}html,body{margin:0;padding:0}img{display:block;width:100%;height:auto;page-break-after:always;page-break-inside:avoid}</style></head><body>');
+
+    for (let pageNum = 1; pageNum <= ViewerState.totalPages; pageNum++) {
+      const page = await ViewerState.pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.5 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      printDoc.write('<img src="' + canvas.toDataURL('image/jpeg', 0.92) + '" />');
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    printDoc.write('</body></html>');
+    printDoc.close();
+
+    setTimeout(() => {
+      printFrame.contentWindow.focus();
+      printFrame.contentWindow.print();
+      setTimeout(() => printFrame.remove(), 1000);
+    }, 500);
+  } catch (err) {
+    console.error('Print error:', err);
+    showToast('PDF print करने में त्रुटि हुई', 'error');
+  }
+}
 
 /**
  * Load PDF from ArrayBuffer or Uint8Array
@@ -907,6 +1083,29 @@ async function generateSamplePdf() {
 
 // Attach Event Listeners
 function initViewerEvents() {
+  if (dom.btnPrintPdf) dom.btnPrintPdf.addEventListener('click', openPrintPreview);
+
+  const closePrintModal = document.getElementById('btnClosePrintModal');
+  const cancelPrint = document.getElementById('btnCancelPrint');
+  const confirmPrint = document.getElementById('btnConfirmPrint');
+  if (closePrintModal) closePrintModal.addEventListener('click', closePrintPreview);
+  if (cancelPrint) cancelPrint.addEventListener('click', closePrintPreview);
+  if (confirmPrint) confirmPrint.addEventListener('click', () => {
+    closePrintPreview();
+    printPdf();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && ViewerState.pdfDoc) {
+      e.preventDefault();
+      openPrintPreview();
+    }
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('printModal');
+      if (modal && !modal.classList.contains('hidden')) closePrintPreview();
+    }
+  });
+
   dom.fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -1157,3 +1356,5 @@ window.initViewerEvents = initViewerEvents;
 window.goToPage = goToPage;
 window.nextPage = nextPage;
 window.prevPage = prevPage;
+window.printPdf = printPdf;
+window.openPrintPreview = openPrintPreview;

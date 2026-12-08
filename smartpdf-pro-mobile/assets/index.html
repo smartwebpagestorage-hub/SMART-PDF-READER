@@ -233,6 +233,14 @@
 
     <!-- Header Actions -->
     <div class="header-actions">
+      <button id="btnFullscreenApp" class="icon-btn" title="Full Screen" aria-label="Toggle Full Screen">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+          <path d="M16 3h3a2 2 0 0 1 2 2v3"></path>
+          <path d="M8 21H5a2 2 0 0 1-2-2v-3"></path>
+          <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+        </svg>
+      </button>
       <button id="btnDarkMode" class="icon-btn" title="Dark / Light Mode" aria-label="Toggle Dark Mode">
         <svg id="moonIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
           stroke-width="2">
@@ -450,6 +458,13 @@
 
           <!-- Save / Download PDF Button -->
           <div class="toolbar-group">
+            <button id="btnPrintPdf" class="icon-btn" title="Print PDF (Ctrl+P)" aria-label="Print PDF">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+            </button>
             <button id="btnSaveEditedPdf" class="btn btn-primary btn-sm" title="Save & Download Edited PDF">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1000,6 +1015,25 @@
     </section>
 
   </main>
+
+  <!-- ==================== PRINT CONFIRMATION ==================== -->
+  <div id="printModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="printModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="printModalTitle">PDF Print / प्रिंट करें</h3>
+        <button id="btnClosePrintModal" class="modal-close-btn" aria-label="Print dialog बंद करें">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">Print dialog खोलने से पहले confirm करें:</p>
+        <p><strong id="printModalFileName">document.pdf</strong></p>
+        <p id="printModalPageCount">कुल 0 पेज</p>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelPrint" class="btn btn-secondary">Cancel / बंद करें</button>
+        <button id="btnConfirmPrint" class="btn btn-primary">Print / प्रिंट करें</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== SIGNATURE MODAL ==================== -->
   <div id="signatureModal" class="modal-backdrop hidden">

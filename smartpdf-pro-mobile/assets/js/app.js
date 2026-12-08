@@ -106,6 +106,24 @@ function initGlobalDragDrop() {
   });
 }
 
+// Full-screen controls for supported mobile/PWA browsers
+function initFullscreen() {
+  const button = document.getElementById('btnFullscreenApp');
+  if (!button) return;
+
+  button.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch (err) {
+      showToast('पूर्ण स्क्रीन उपलब्ध नहीं है।', 'warning');
+    }
+  });
+}
+
 // Keyboard Shortcuts
 function initShortcuts() {
   window.addEventListener('keydown', (e) => {
@@ -286,6 +304,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initNavTabs();
   initGlobalDragDrop();
+  initFullscreen();
   initShortcuts();
   initPWA();
   initDesktopIntegration();

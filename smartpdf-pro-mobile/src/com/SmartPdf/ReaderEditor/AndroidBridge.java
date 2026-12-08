@@ -57,6 +57,16 @@ public class AndroidBridge {
     }
 
     @JavascriptInterface
+    public void startPrintJob(final String fileName) {
+        mainHandler.post(new Runnable() {
+            @Override
+            public void run() {
+                activity.startPrintJob(fileName);
+            }
+        });
+    }
+
+    @JavascriptInterface
     public void saveFile(final String base64Data, final String fileName, final String mimeType) {
         new Thread(new Runnable() {
             @Override

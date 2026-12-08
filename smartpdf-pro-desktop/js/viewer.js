@@ -97,7 +97,80 @@ const dom = {
   floatBtnZoomReset: document.getElementById('floatBtnZoomReset'),
   floatBtnFitWidth: document.getElementById('floatBtnFitWidth'),
   liveZoomBadge: document.getElementById('liveZoomBadge'),
+  btnPrintPdf: document.getElementById('btnPrintPdf'),
 };
+
+function openPrintPreview() {
+  if (!ViewerState.pdfDoc) {
+    showToast('पहले PDF खोलें', 'warning');
+    return;
+  }
+  const modal = document.getElementById('printModal');
+  if (!modal) {
+    printPdf();
+    return;
+  }
+  document.getElementById('printModalFileName').textContent = ViewerState.fileName;
+  document.getElementById('printModalPageCount').textContent = `कुल ${ViewerState.totalPages} पेज`;
+  modal.classList.remove('hidden');
+  document.getElementById('btnCancelPrint').focus();
+}
+
+function closePrintPreview() {
+  const modal = document.getElementById('printModal');
+  if (modal) modal.classList.add('hidden');
+  if (dom.btnPrintPdf) dom.btnPrintPdf.focus();
+}
+
+async function printPdf() {
+  if (!ViewerState.pdfDoc || !ViewerState.pdfBytes) {
+    showToast('पहले PDF खोलें', 'warning');
+    return;
+  }
+
+  showToast('PDF print करने के लिए तैयार हो रही है...', 'info');
+
+  try {
+    const printFrame = document.createElement('iframe');
+    printFrame.style.position = 'fixed';
+    printFrame.style.right = '0';
+    printFrame.style.bottom = '0';
+    printFrame.style.width = '0';
+    printFrame.style.height = '0';
+    printFrame.style.border = '0';
+    document.body.appendChild(printFrame);
+
+    const printDoc = printFrame.contentWindow.document;
+    printDoc.open();
+    printDoc.write('<html><head><title>' +
+      String(ViewerState.fileName).replace(/[<>&"]/g, '') +
+      '</title><style>@page{margin:0}html,body{margin:0;padding:0}img{display:block;width:100%;height:auto;page-break-after:always;page-break-inside:avoid}</style></head><body>');
+
+    for (let pageNum = 1; pageNum <= ViewerState.totalPages; pageNum++) {
+      const page = await ViewerState.pdfDoc.getPage(pageNum);
+      const viewport = page.getViewport({ scale: 1.5 });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.floor(viewport.width);
+      canvas.height = Math.floor(viewport.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      printDoc.write('<img src="' + canvas.toDataURL('image/jpeg', 0.92) + '" />');
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+
+    printDoc.write('</body></html>');
+    printDoc.close();
+
+    setTimeout(() => {
+      printFrame.contentWindow.focus();
+      printFrame.contentWindow.print();
+      setTimeout(() => printFrame.remove(), 1000);
+    }, 500);
+  } catch (err) {
+    console.error('Print error:', err);
+    showToast('PDF print करने में त्रुटि हुई', 'error');
+  }
+}
 
 /**
  * Load PDF from ArrayBuffer or Uint8Array
@@ -907,6 +980,29 @@ async function generateSamplePdf() {
 
 // Attach Event Listeners
 function initViewerEvents() {
+  if (dom.btnPrintPdf) dom.btnPrintPdf.addEventListener('click', openPrintPreview);
+
+  const closePrintModal = document.getElementById('btnClosePrintModal');
+  const cancelPrint = document.getElementById('btnCancelPrint');
+  const confirmPrint = document.getElementById('btnConfirmPrint');
+  if (closePrintModal) closePrintModal.addEventListener('click', closePrintPreview);
+  if (cancelPrint) cancelPrint.addEventListener('click', closePrintPreview);
+  if (confirmPrint) confirmPrint.addEventListener('click', () => {
+    closePrintPreview();
+    printPdf();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && ViewerState.pdfDoc) {
+      e.preventDefault();
+      openPrintPreview();
+    }
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('printModal');
+      if (modal && !modal.classList.contains('hidden')) closePrintPreview();
+    }
+  });
+
   dom.fileInput.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (file) {
@@ -1157,3 +1253,5 @@ window.initViewerEvents = initViewerEvents;
 window.goToPage = goToPage;
 window.nextPage = nextPage;
 window.prevPage = prevPage;
+window.printPdf = printPdf;
+window.openPrintPreview = openPrintPreview;

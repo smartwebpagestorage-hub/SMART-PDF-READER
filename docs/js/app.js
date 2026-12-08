@@ -106,6 +106,37 @@ function initGlobalDragDrop() {
   });
 }
 
+// Full-screen controls for desktop and supported PWA browsers
+function initFullscreen() {
+  const button = document.getElementById('btnFullscreenApp');
+  if (!button) return;
+
+  button.addEventListener('click', async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      } else {
+        showToast('इस ब्राउज़र में पूर्ण स्क्रीन उपलब्ध नहीं है।', 'warning');
+      }
+    } catch (err) {
+      showToast('पूर्ण स्क्रीन चालू नहीं हो सकी। F11 उपयोग करें।', 'warning');
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    button.title = document.fullscreenElement ? 'Exit Full Screen (Esc)' : 'Full Screen (F11)';
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'F11') {
+      e.preventDefault();
+      button.click();
+    }
+  });
+}
+
 // Keyboard Shortcuts
 function initShortcuts() {
   window.addEventListener('keydown', (e) => {
@@ -286,6 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initNavTabs();
   initGlobalDragDrop();
+  initFullscreen();
   initShortcuts();
   initPWA();
   initDesktopIntegration();
