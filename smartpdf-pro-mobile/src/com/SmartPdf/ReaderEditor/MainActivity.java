@@ -163,7 +163,7 @@ public class MainActivity extends Activity {
                         public void run() {
                             if (isPageLoaded && webView != null) {
                                 // Trigger immediate load via API stream
-                                webView.evaluateJavascript("if (window.initDesktopIntegration) { window.initDesktopIntegration(); }", null);
+                                webView.evaluateJavascript("if (window.loadIntentPdfFromAndroid) { window.loadIntentPdfFromAndroid(); } else if (window.initDesktopIntegration) { window.initDesktopIntegration(); }", null);
                             }
                         }
                     });
@@ -378,7 +378,7 @@ public class MainActivity extends Activity {
 
                 // Open pending PDF if opened via file manager/WhatsApp
                 if (intentPdfBytes != null) {
-                    view.evaluateJavascript("if (window.initDesktopIntegration) { window.initDesktopIntegration(); }", null);
+                    view.evaluateJavascript("if (window.loadIntentPdfFromAndroid) { window.loadIntentPdfFromAndroid(); } else if (window.initDesktopIntegration) { window.initDesktopIntegration(); }", null);
                 } else if (pendingPdfBase64 != null) {
                     dispatchPendingPdf();
                 }

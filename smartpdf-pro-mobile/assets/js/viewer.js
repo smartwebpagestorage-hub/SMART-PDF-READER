@@ -499,10 +499,11 @@ async function renderSingleContinuousPage(pageNum) {
       }
     }
 
-    // Setup Annotation Canvas overlay
+    // Setup Annotation Canvas overlay (HiDPI for crystal-sharp text & strokes)
     if (annotCanvas) {
-      annotCanvas.width = viewport.width;
-      annotCanvas.height = viewport.height;
+      const annotScale = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+      annotCanvas.width = Math.floor(viewport.width * annotScale);
+      annotCanvas.height = Math.floor(viewport.height * annotScale);
       annotCanvas.style.width = cssW;
       annotCanvas.style.height = cssH;
 

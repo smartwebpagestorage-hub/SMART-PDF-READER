@@ -99,10 +99,11 @@ let signCtx = null;
  */
 function syncAnnotationCanvasSize(width, height) {
   if (!annotDom.canvas) return;
-  annotDom.canvas.width = width;
-  annotDom.canvas.height = height;
-  annotDom.canvas.style.width = width + 'px';
-  annotDom.canvas.style.height = height + 'px';
+  const annotScale = Math.min(Math.max(window.devicePixelRatio || 1, 2), 3);
+  annotDom.canvas.width = Math.floor(width * annotScale);
+  annotDom.canvas.height = Math.floor(height * annotScale);
+  annotDom.canvas.style.width = Math.floor(width) + 'px';
+  annotDom.canvas.style.height = Math.floor(height) + 'px';
   annotCtx = annotDom.canvas.getContext('2d');
 
   restorePageAnnotations(window.ViewerState ? window.ViewerState.currentPage : 1);
@@ -145,14 +146,16 @@ function attachAnnotationCanvasToPage(pageNum, canvas) {
       return;
     }
 
-    if (AnnotState.currentTool !== 'pen' && AnnotState.currentTool !== 'highlight') return;
+    if (AnnotState.currentTool !== 'pen' && AnnotState.currentTool !== 'highlight' && AnnotState.currentTool !== 'eraser') return;
 
     AnnotState.isDrawing = true;
     const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width ? (canvas.width / rect.width) : 1;
+    const scaleY = rect.height ? (canvas.height / rect.height) : 1;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    AnnotState.lastX = clientX - rect.left;
-    AnnotState.lastY = clientY - rect.top;
+    AnnotState.lastX = (clientX - rect.left) * scaleX;
+    AnnotState.lastY = (clientY - rect.top) * scaleY;
   }
 
   function onPointerMove(e) {
@@ -168,10 +171,12 @@ function attachAnnotationCanvasToPage(pageNum, canvas) {
 
     const ctx = canvas.getContext('2d');
     const rect = canvas.getBoundingClientRect();
+    const scaleX = rect.width ? (canvas.width / rect.width) : 1;
+    const scaleY = rect.height ? (canvas.height / rect.height) : 1;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-    const currX = clientX - rect.left;
-    const currY = clientY - rect.top;
+    const currX = (clientX - rect.left) * scaleX;
+    const currY = (clientY - rect.top) * scaleY;
 
     ctx.beginPath();
     ctx.moveTo(AnnotState.lastX, AnnotState.lastY);
@@ -180,17 +185,17 @@ function attachAnnotationCanvasToPage(pageNum, canvas) {
     if (AnnotState.currentTool === 'highlight') {
       ctx.strokeStyle = AnnotState.color;
       ctx.globalAlpha = 0.35;
-      ctx.lineWidth = AnnotState.size * 3;
+      ctx.lineWidth = AnnotState.size * 3 * scaleX;
       ctx.lineCap = 'square';
     } else if (AnnotState.currentTool === 'eraser') {
       ctx.strokeStyle = AnnotState.color;
       ctx.globalAlpha = 1.0;
-      ctx.lineWidth = Math.max(8, AnnotState.size * 2.5);
+      ctx.lineWidth = Math.max(8, AnnotState.size * 2.5) * scaleX;
       ctx.lineCap = 'round';
     } else {
       ctx.strokeStyle = AnnotState.color;
       ctx.globalAlpha = 1.0;
-      ctx.lineWidth = AnnotState.size;
+      ctx.lineWidth = AnnotState.size * scaleX;
       ctx.lineCap = 'round';
     }
     ctx.lineJoin = 'round';

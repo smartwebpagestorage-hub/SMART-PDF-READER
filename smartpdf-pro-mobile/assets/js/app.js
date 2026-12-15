@@ -223,17 +223,8 @@ function initPWA() {
 }
 
 // Desktop Launcher Integration: Heartbeat & Auto-Open Initial PDF
-function initDesktopIntegration() {
-  // 1. Heartbeat every 3 seconds to keep launcher process alive
-  setInterval(() => {
-    fetch('/api/heartbeat').catch(() => { });
-  }, 3000);
-
-  // Send first heartbeat immediately
-  fetch('/api/heartbeat').catch(() => { });
-
-  // 2. Check if a PDF was passed to launcher via "Open With" or double click
-  fetch('/api/initial-pdf')
+function fetchInitialPdf(retriesLeft = 0) {
+  fetch('api/initial-pdf', { cache: 'no-store' })
     .then(res => {
       if (res.status === 200) {
         const rawFilename = res.headers.get('X-Pdf-Filename') || 'document.pdf';
@@ -244,10 +235,31 @@ function initDesktopIntegration() {
             window.loadPdfDocument(buf, fileName);
           }
         });
+      } else if (retriesLeft > 0) {
+        setTimeout(() => fetchInitialPdf(retriesLeft - 1), 350);
       }
     })
-    .catch(() => { });
+    .catch(() => {
+      if (retriesLeft > 0) {
+        setTimeout(() => fetchInitialPdf(retriesLeft - 1), 350);
+      }
+    });
 }
+
+function initDesktopIntegration() {
+  if (!window.AndroidBridge) {
+    setInterval(() => {
+      fetch('/api/heartbeat').catch(() => { });
+    }, 3000);
+    fetch('/api/heartbeat').catch(() => { });
+  }
+
+  fetchInitialPdf(window.AndroidBridge ? 3 : 0);
+}
+
+window.loadIntentPdfFromAndroid = function() {
+  fetchInitialPdf(4);
+};
 
 // Android Native Integration (Initial PDF and Intent Listeners)
 function initAndroidIntegration() {
