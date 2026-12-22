@@ -1773,16 +1773,47 @@ body.theme-dark .badge-free {
 /* ==================== RESPONSIVE RULES (MOBILE & TABLET) ==================== */
 @media (max-width: 768px) {
   :root {
-    --header-height: 52px;
+    --header-height: 30px;
     --toolbar-height: 48px;
   }
 
   .app-header {
-    padding: 0 10px;
+    padding: 0 8px;
+    height: 30px;
+    min-height: 30px;
+  }
+
+  .logo {
+    gap: 5px;
+    font-size: 0.85rem;
+  }
+
+  .logo-icon {
+    width: 17px;
+    height: 17px;
   }
 
   .logo-text {
-    font-size: 1.05rem;
+    font-size: 0.85rem;
+  }
+
+  .logo-pro-tag {
+    font-size: 0.55rem;
+    padding: 1px 4px;
+  }
+
+  .header-actions {
+    gap: 4px;
+  }
+
+  .app-header .icon-btn {
+    width: 24px;
+    height: 24px;
+  }
+
+  .app-header .icon-btn svg {
+    width: 15px;
+    height: 15px;
   }
 
   .badge-free {
