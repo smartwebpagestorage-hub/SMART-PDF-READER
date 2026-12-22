@@ -1789,8 +1789,8 @@ body.theme-dark .badge-free {
   }
 
   .logo-icon {
-    width: 17px;
-    height: 17px;
+    width: 14px !important;
+    height: 14px !important;
   }
 
   .logo-text {
