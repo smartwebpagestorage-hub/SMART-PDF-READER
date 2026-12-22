@@ -1859,25 +1859,24 @@ body.theme-dark .badge-free {
     height: auto;
     flex-wrap: wrap;
     overflow-x: visible;
-    padding: 4px 6px;
-    gap: 4px 6px;
-    justify-content: flex-start;
+    padding: 5px 8px;
+    gap: 5px 4px;
+    justify-content: space-between;
   }
 
   .viewer-toolbar .toolbar-group {
-    padding-right: 4px;
-    gap: 2px;
-    border-right: none;
+    display: contents;
   }
 
   .viewer-toolbar .toolbar-group:last-child {
-    margin-left: auto;
+    margin-left: 0;
   }
 
   .viewer-toolbar .icon-btn,
   .viewer-toolbar .tool-btn {
     width: 28px;
     height: 28px;
+    flex: 0 0 auto;
   }
 
   .viewer-toolbar .icon-btn svg,
@@ -1887,32 +1886,39 @@ body.theme-dark .badge-free {
   }
 
   .viewer-toolbar .tool-btn-text {
-    width: auto;
-    padding: 0 6px;
-    font-size: 0.72rem;
+    width: 28px;
+    padding: 0;
+  }
+
+  .viewer-toolbar .tool-btn-text .tool-btn-label {
+    display: none;
   }
 
   .viewer-toolbar .page-num-input {
-    width: 34px;
+    width: 30px;
     height: 24px;
-    font-size: 0.75rem;
+    font-size: 0.74rem;
   }
 
   .viewer-toolbar .page-counter {
-    font-size: 0.75rem;
+    font-size: 0.74rem;
     gap: 2px;
   }
 
   .viewer-toolbar .zoom-value {
-    padding: 2px 4px;
-    font-size: 0.74rem;
+    padding: 2px 3px;
+    font-size: 0.72rem;
   }
 
   .viewer-toolbar #btnSaveEditedPdf {
-    padding: 4px 8px;
-    font-size: 0.72rem;
+    width: 28px;
     height: 28px;
-    gap: 4px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .viewer-toolbar #btnSaveEditedPdf span {
+    display: none;
   }
 
   .tb-select {
