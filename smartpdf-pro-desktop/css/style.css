@@ -1881,17 +1881,29 @@ body.theme-dark .badge-free {
   }
 
   .tool-sub-toolbar {
-    padding: 4px 6px;
-    gap: 4px;
+    padding: 2px 6px;
+    gap: 3px;
+    min-height: 28px;
     flex-wrap: wrap;
+  }
+
+  .tool-sub-toolbar .tb-select,
+  .tool-sub-toolbar .tb-size-select,
+  .tool-sub-toolbar .tb-stepper-btn,
+  .tool-sub-toolbar .tb-format-btn,
+  .tool-sub-toolbar .color-picker-input {
+    height: 24px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 0.72rem;
   }
 
   .viewer-toolbar {
     height: auto;
     flex-wrap: wrap;
     overflow-x: visible;
-    padding: 5px 8px;
-    gap: 5px 4px;
+    padding: 3px 6px;
+    gap: 3px 4px;
     justify-content: space-between;
   }
 
@@ -1905,8 +1917,8 @@ body.theme-dark .badge-free {
 
   .viewer-toolbar .icon-btn,
   .viewer-toolbar .tool-btn {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     flex: 0 0 auto;
   }
 
