@@ -356,6 +356,9 @@ async function renderContinuousPages() {
 
   // Obtain page 1 to calculate base aspect ratio
   const firstPage = await ViewerState.pdfDoc.getPage(1);
+  const naturalViewport = firstPage.getViewport({ scale: 1.0 });
+  ViewerState.basePageW = naturalViewport.width;
+  ViewerState.basePageH = naturalViewport.height;
   const baseViewport = firstPage.getViewport({ scale: ViewerState.scale });
   const baseW = Math.floor(baseViewport.width);
   const baseH = Math.floor(baseViewport.height);
@@ -715,24 +718,65 @@ function updateZoomDisplay() {
   if (dom.floatBtnZoomReset) dom.floatBtnZoomReset.textContent = percentText;
 }
 
+function resizeContinuousPagesForZoom() {
+  if (!ViewerState.pdfDoc || !dom.pagesContainer) return false;
+  const cards = dom.pagesContainer.querySelectorAll('.pdf-page-card');
+  if (!cards.length || !ViewerState.basePageW || !ViewerState.basePageH) return false;
+
+  const newW = Math.floor(ViewerState.basePageW * ViewerState.scale) + 'px';
+  const newH = Math.floor(ViewerState.basePageH * ViewerState.scale) + 'px';
+
+  cards.forEach((card) => {
+    card.style.width = newW;
+    card.style.minHeight = newH;
+    const wrapper = card.querySelector('.canvas-wrapper');
+    if (wrapper) {
+      wrapper.style.width = newW;
+      wrapper.style.height = newH;
+    }
+    const canvas = card.querySelector('.pdf-page-canvas');
+    if (canvas) {
+      canvas.style.width = newW;
+      canvas.style.height = newH;
+    }
+    const annotCanvas = card.querySelector('.pdf-annot-canvas');
+    if (annotCanvas) {
+      annotCanvas.style.width = newW;
+      annotCanvas.style.height = newH;
+    }
+  });
+
+  ViewerState.renderedPages.clear();
+  setupContinuousObserver();
+  return true;
+}
+
 function onZoomUpdated() {
   updateZoomDisplay();
   const vp = dom.viewport;
+  const container = dom.pagesContainer || dom.pageContainer;
   const prevScrollW = vp ? vp.scrollWidth : 1;
   const prevScrollH = vp ? vp.scrollHeight : 1;
   const centerRatioX = (vp && prevScrollW > 0) ? ((vp.scrollLeft + vp.clientWidth / 2) / prevScrollW) : 0.5;
   const centerRatioY = (vp && prevScrollH > 0) ? ((vp.scrollTop + vp.clientHeight / 2) / prevScrollH) : 0;
 
+  if (container) {
+    container.style.transform = '';
+    container.style.transformOrigin = '';
+  }
+
   const restoreScrollPosition = () => {
     if (!vp) return;
-    requestAnimationFrame(() => {
-      vp.scrollLeft = Math.max(0, centerRatioX * vp.scrollWidth - vp.clientWidth / 2);
-      vp.scrollTop = Math.max(0, centerRatioY * vp.scrollHeight - vp.clientHeight / 2);
-    });
+    vp.scrollLeft = Math.max(0, centerRatioX * vp.scrollWidth - vp.clientWidth / 2);
+    vp.scrollTop = Math.max(0, centerRatioY * vp.scrollHeight - vp.clientHeight / 2);
   };
 
   if (ViewerState.scrollMode === 'continuous') {
-    renderContinuousPages().then(restoreScrollPosition);
+    if (resizeContinuousPagesForZoom()) {
+      restoreScrollPosition();
+    } else {
+      renderContinuousPages().then(restoreScrollPosition);
+    }
   } else {
     renderCurrentPage().then(restoreScrollPosition);
   }
@@ -1245,11 +1289,12 @@ function initTouchAndGestures() {
       touchState.isPinching = true;
       const t1 = e.touches[0];
       const t2 = e.touches[1];
+      const cRect = container.getBoundingClientRect();
       touchState.startDistance = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
       touchState.initialScale = ViewerState.scale;
       touchState.currentFactor = 1.0;
-      touchState.centerX = (t1.clientX + t2.clientX) / 2;
-      touchState.centerY = (t1.clientY + t2.clientY) / 2;
+      touchState.centerX = ((t1.clientX + t2.clientX) / 2) - cRect.left;
+      touchState.centerY = ((t1.clientY + t2.clientY) / 2) - cRect.top;
 
       if (liveBadge) {
         liveBadge.textContent = `${Math.round(ViewerState.scale * 100)}%`;
