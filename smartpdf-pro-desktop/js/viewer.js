@@ -319,7 +319,7 @@ function setupContinuousObserver() {
 
   const options = {
     root: dom.viewport,
-    rootMargin: '400px 0px 400px 0px',
+    rootMargin: '200px 0px 200px 0px',
     threshold: [0.01, 0.25, 0.5]
   };
 
@@ -614,12 +614,24 @@ function updateZoomDisplay() {
 
 function onZoomUpdated() {
   updateZoomDisplay();
-  if (ViewerState.scrollMode === 'continuous') {
-    renderContinuousPages().then(() => {
-      goToPage(ViewerState.currentPage);
+  const vp = dom.viewport;
+  const prevScrollW = vp ? vp.scrollWidth : 1;
+  const prevScrollH = vp ? vp.scrollHeight : 1;
+  const centerRatioX = (vp && prevScrollW > 0) ? ((vp.scrollLeft + vp.clientWidth / 2) / prevScrollW) : 0.5;
+  const centerRatioY = (vp && prevScrollH > 0) ? ((vp.scrollTop + vp.clientHeight / 2) / prevScrollH) : 0;
+
+  const restoreScrollPosition = () => {
+    if (!vp) return;
+    requestAnimationFrame(() => {
+      vp.scrollLeft = Math.max(0, centerRatioX * vp.scrollWidth - vp.clientWidth / 2);
+      vp.scrollTop = Math.max(0, centerRatioY * vp.scrollHeight - vp.clientHeight / 2);
     });
+  };
+
+  if (ViewerState.scrollMode === 'continuous') {
+    renderContinuousPages().then(restoreScrollPosition);
   } else {
-    renderCurrentPage();
+    renderCurrentPage().then(restoreScrollPosition);
   }
 }
 

@@ -236,12 +236,12 @@ function fetchInitialPdf(retriesLeft = 0) {
           }
         });
       } else if (retriesLeft > 0) {
-        setTimeout(() => fetchInitialPdf(retriesLeft - 1), 350);
+        setTimeout(() => fetchInitialPdf(retriesLeft - 1), 120);
       }
     })
     .catch(() => {
       if (retriesLeft > 0) {
-        setTimeout(() => fetchInitialPdf(retriesLeft - 1), 350);
+        setTimeout(() => fetchInitialPdf(retriesLeft - 1), 120);
       }
     });
 }
